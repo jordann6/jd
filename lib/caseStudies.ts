@@ -120,6 +120,14 @@ export const caseStudies: CaseStudy[] = [
           "The session found its own tooling bugs before the first row ran: a new project carries three separate CPU limits and counts pd-balanced disks as SSD, a gcloud prompt can wait forever inside a script, and aggregated compute list calls exit 0 when they fail, which made the teardown check print gone for a query that never answered. Each is fixed and recorded. Destroyed in the same sitting, 17 of 17 resources, verified gone.",
         ],
       },
+      {
+        num: "/11",
+        heading: "A page that reaches a person, on kind",
+        paragraphs: [
+          "Every row judged an alert by asking the Prometheus API whether it fired. On kind, Grafana and Alertmanager were switched off to fit a laptop, so no dashboard lived in Git and nothing showed that an alert ever reached a human. M1 closes that gap on its own kind cluster at no cost. One of two web replicas goes unready while the Deployment still wants two, so it is a real availability loss and Argo CD has nothing in Git to revert. The alert compares available replicas to the Deployment's own desired count, so a deliberate scale-down never pages, and promtool proves that offline before any cluster exists.",
+          "In the baseline the alert fired at 69.4s, reached Alertmanager, and paged nobody in 150s, because no route existed. In the hardened run an AlertmanagerConfig delivered the page to a receiver in 73.2s against a 120s bar, Grafana had loaded the availability dashboard from Git with all five panels returning data through its own query API, and the resolved notice came 21.2s after recovery. With Alertmanager scaled to zero, both profiles reported an error instead of a result, so a broken pipeline can never read as a pass. Two defects came up while building it. Argo CD only watches the kinds on its inclusion list, and AlertmanagerConfig was not on it, so the hardened route would have shown synced and never applied. And a synced app does not mean Alertmanager has the route, because the operator's config reaches the pod on the kubelet's volume sync, so the profile switch now waits for the receiver in Alertmanager's own loaded config. The receiver stands in for a pager, so the proof ends at a delivered webhook, and it ran on kind only.",
+        ],
+      },
     ],
     stack: [
       "Amazon EKS",
@@ -142,6 +150,8 @@ export const caseStudies: CaseStudy[] = [
       "Chaos Mesh",
       "k6",
       "Prometheus",
+      "Alertmanager",
+      "Grafana",
       "Amazon Managed Prometheus",
       "Azure Monitor",
       "Sloth",
