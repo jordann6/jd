@@ -49,7 +49,7 @@ export const metadata: Metadata = {
     // New filename per redesign: share caches (iMessage, LinkedIn) key on the URL.
     images: [
       {
-        url: "/og-2026-10.png",
+        url: "/og-2026-12.png",
         width: 1200,
         height: 630,
         alt: "jordandesigns.io · Jordan, Multi-Cloud Engineer",
@@ -61,7 +61,7 @@ export const metadata: Metadata = {
     title: "jordandesigns.io · Jordan, Multi-Cloud Engineer",
     description:
       "Secure, well-organized cloud environments on AWS, Azure, and Google Cloud.",
-    images: ["/og-2026-10.png"],
+    images: ["/og-2026-12.png"],
   },
 };
 
