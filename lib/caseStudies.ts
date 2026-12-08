@@ -2529,6 +2529,7 @@ export const caseStudies: CaseStudy[] = [
           "An organization CloudTrail writes to a KMS-encrypted, GOVERNANCE-mode Object Lock bucket in log-archive, with log-file validation, so the record of what happened is safe from the account that did it.",
           "GuardDuty, Security Hub with CIS AWS Foundations 1.4.0, and AWS Config are delegated to the security account, so security operations run outside the account that can change the org.",
           "People sign in through IAM Identity Center personas (admin, platform engineer, junior engineer, manager, FinOps, security, break-glass) with permission boundaries and short sessions. No persona has standing write in prod; a prod change is a one-hour admin elevation, backed in CI by the reviewer-gated apply.",
+          "The SCPs are checked before they reach the API too. On every pull request, OPA reads the accounts root and the SCP documents and fails a change that would put a sixth SCP on a root or OU, drop a required SCP from the root, take IAM, STS, Organizations or Support out of the region lockdown's exemptions, vend an account into the Suspended OU, or remove the CloudTrail tamper statement. Terraform would plan every one of those cleanly. A self-test breaks a copy of the real organization seven ways and requires the exact rule that catches each.",
         ],
       },
       {
