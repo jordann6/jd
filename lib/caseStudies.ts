@@ -128,6 +128,15 @@ export const caseStudies: CaseStudy[] = [
           "In the baseline the alert fired at 69.4s, reached Alertmanager, and paged nobody in 150s, because no route existed. In the hardened run an AlertmanagerConfig delivered the page to a receiver in 73.2s against a 120s bar, Grafana had loaded the availability dashboard from Git with all five panels returning data through its own query API, and the resolved notice came 21.2s after recovery. With Alertmanager scaled to zero, both profiles reported an error instead of a result, so a broken pipeline can never read as a pass. Two defects came up while building it. Argo CD only watches the kinds on its inclusion list, and AlertmanagerConfig was not on it, so the hardened route would have shown synced and never applied. And a synced app does not mean Alertmanager has the route, because the operator's config reaches the pod on the kubelet's volume sync, so the profile switch now waits for the receiver in Alertmanager's own loaded config. The receiver stands in for a pager, so the proof ends at a delivered webhook, and it ran on kind only.",
         ],
       },
+      {
+        num: "/12",
+        heading: "On the AWS landing zone",
+        paragraphs: [
+          "The last phase moved the EKS module out of its own VPC and into the prod VPC of the AWS landing zone, which has no NAT and no internet gateway. The cluster endpoint is private and reached through Session Manager, and egress leaves only through the landing zone's transit gateway and a Network Firewall that allows nothing but AWS domains. So all 49 images were copied into an immutable ECR mirror first, and a Helm post-renderer points every chart at it. 53 pods ran with zero upstream pulls.",
+          "15 of the 19 rows healed there. The session found what a governed network does to a lab: Pod Identity calls an AWS domain the allowlist does not cover, some images only exist at runtime and slipped past the mirror, and a node label only the runner set blocked every Karpenter drift replacement until it moved onto the NodePool template.",
+          "The best finding was the landing zone answering first. The R2 baseline raises a GuardDuty runtime finding on purpose, with the lab's own responder switched off. The landing zone's forensics runbook in the security account picked it up, quarantined both affected nodes and copied encrypted snapshots, before the lab could do anything. That is the governance claim working on a real finding, so R2 stays out of landing zone runs until it is redesigned around it.",
+        ],
+      },
     ],
     stack: [
       "Amazon EKS",
@@ -171,6 +180,9 @@ export const caseStudies: CaseStudy[] = [
       "Python",
       "Envoy Gateway",
       "Gateway API",
+      "AWS Network Firewall",
+      "Transit Gateway",
+      "Amazon ECR",
       "kind",
     ],
     repo: "https://github.com/jordann6/k8s-self-healing-platform",
@@ -215,6 +227,10 @@ export const caseStudies: CaseStudy[] = [
         {
           k: "All three clouds",
           v: "50 hardened rows, 45 healed against same-run baseline impact; 3 missed (A3, A5 and R1 on GKE), 1 inconclusive (N1 on EKS, its baseline never showed impact), 1 blocked (R2 on AKS, Defender never alerted)",
+        },
+        {
+          k: "EKS on the landing zone",
+          v: "Private EKS in the landing zone's prod VPC, every image from an ECR mirror, egress only through Network Firewall; 15 of 19 hardened rows healed, A3 and A4 open, and the landing zone's forensics runbook contained the R2 baseline at the EC2 layer",
         },
         {
           k: "Destroy",
@@ -291,6 +307,14 @@ export const caseStudies: CaseStudy[] = [
           "The VPC CNI has enforced Kubernetes NetworkPolicy since August 2023 and logs its policy decisions, so this lab does not claim it cannot. The default deny is written as plain NetworkPolicy to make that visible. The only Cilium claims are the ones with a row or receipt behind them: L7 HTTP rules, DNS-aware egress, identity that survives rescheduling, and the Hubble flow workflow. Cilium runs as the only CNI with AWS ENI IPAM, not chained on the VPC CNI, because Cilium documents L7 limitations under chaining.",
         ],
       },
+      {
+        num: "/07",
+        heading: "The same matrix in the AWS landing zone",
+        paragraphs: [
+          "The EKS variant also ran inside the prod VPC of the AWS landing zone, which has no NAT and no internet gateway. The API endpoint is private and reached through Session Manager, Cilium pulls from an ECR mirror, and egress leaves only through the landing zone's transit gateway and a Network Firewall that allows AWS domains and nothing else. It PASSED: every row matched the standalone run, and the reschedule kept every identity while every IP changed.",
+          "A firewall would blur a measurement of pod policy, so the internet row moved to checkip.amazonaws.com, which the firewall allows, and its verdict is pod policy alone. A separate row sends the frontend to example.com. Its baseline is the firewall's proof: Cilium forwarded the flow and nothing came back. Every egress verdict now names the layer that enforced it.",
+        ],
+      },
     ],
     stack: ["Amazon EKS", "Azure Kubernetes Service", "Cilium", "Hubble", "eBPF", "CiliumNetworkPolicy", "Kubernetes NetworkPolicy", "Envoy", "Terraform", "Python", "kind", "OPA / Rego", "Trivy", "Checkov", "MITRE ATT&CK"],
     repo: "https://github.com/jordann6/eks-network-segmentation",
@@ -303,6 +327,7 @@ export const caseStudies: CaseStudy[] = [
         { k: "AKS deploy", v: "AKS 1.36 with the same Cilium 1.20.4, bring your own CNI, plus the new Azure wire server row" },
         { k: "AKS run 1", v: "FAIL: the runner's own RBAC check did not recognize Azure's longer denial string as a denial; the policy under test had already passed" },
         { k: "AKS run 2", v: "PASS: all six rows plus both metadata rows, 0 lost Hubble events, identity unchanged after reschedule" },
+        { k: "EKS in the landing zone", v: "PASS: private endpoint in the landing zone's prod VPC, egress only through Network Firewall; all six rows matched, and a non-allowlisted host was dropped at the firewall even in the baseline" },
         { k: "Destroy", v: "Both clusters destroyed and independently verified gone, no cluster, load balancer, registry, NAT gateway, or ENIs left on either cloud" },
       ],
       total: { k: "Session cost", v: "Each cloud session under an hour and under a dollar (small nodes, no load balancer left running)" },
