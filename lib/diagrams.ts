@@ -491,7 +491,7 @@ export const diagrams: Record<string, Diagram> = {
   "aws-landing-zone": {
     caption: "Guardrails live above the account, so a workload inherits them and cannot switch them off, and its only way out is the inspected hub",
     cols: [
-      { nodes: [{ label: "Organization", icon: "aws-management-organizations", sub: "8 accounts · 6 OUs", accent: true }] },
+      { nodes: [{ label: "Organization", icon: "aws-management-organizations", sub: "11 accounts · 11 OUs", accent: true }] },
       {
         nodes: [
           { label: "SCPs at the root", icon: "aws-management-organizations-organizational-unit", sub: "trail · Config · S3 · region" },
@@ -501,8 +501,15 @@ export const diagrams: Record<string, Diagram> = {
       {
         nodes: [
           { label: "Org CloudTrail", icon: "aws-management-cloudtrail", sub: "Object Lock · KMS" },
-          { label: "Security acct", icon: "aws-security-guardduty", sub: "GuardDuty · forensics · secrets scan" },
+          { label: "Security acct", icon: "aws-security-guardduty", sub: "GuardDuty · Security Hub central policy · secrets scan" },
           { label: "Config aggregator", icon: "aws-management-config", sub: "recorder in every account" },
+        ],
+      },
+      {
+        nodes: [
+          { label: "Forensics acct", icon: "aws-integration-step-functions", sub: "one-way SNS · evidence under its own key" },
+          { label: "Finops acct", icon: "aws-analytics-athena", sub: "CUR 2.0 · Athena · budget action" },
+          { label: "Cost dashboard", icon: "aws-network-api-gateway", sub: "AWS_IAM on every route" },
         ],
       },
       {

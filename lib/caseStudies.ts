@@ -2493,12 +2493,12 @@ export const caseStudies: CaseStudy[] = [
     title: "AWS",
     titleOut: "Landing Zone",
     category: "AWS · Platform · Governance",
-    lede: "A multi-account AWS organization built as code to parity with the Azure and GCP zones: inherited SCP guardrails, an immutable org audit trail, one inspected path to the internet, a central monitoring account, and a private EKS plus Multi-AZ PostgreSQL paved road. Deployed live, verified, and the hourly layers destroyed with the foundation kept. A compute baseline then baked a STIG plus CIS golden AMI and proved a private, SSM-only management instance live. The hourly layers now build and tear down through a gated CI pipeline, proven live on the full stack, and the organization is checked daily for drift. Standing uptime, backup, and remediation controls were proven by breaking them, real CPU load included. A review against an enterprise reference architecture then closed the gaps it found, with SCPs moved to the root, Suspended and Deployments OUs, a WAF-protected ingress edge, and AWS Config in every account, each proven live.",
+    lede: "A multi-account AWS organization built as code to parity with the Azure and GCP zones: inherited SCP guardrails, an immutable org audit trail, one inspected path to the internet, a central monitoring account, and a private EKS plus Multi-AZ PostgreSQL paved road. Deployed live, verified, and the hourly layers destroyed with the foundation kept. A compute baseline then baked a STIG plus CIS golden AMI and proved a private, SSM-only management instance live. The hourly layers now build and tear down through a gated CI pipeline, proven live on the full stack, and the organization is checked daily for drift. Standing uptime, backup, and remediation controls were proven by breaking them, real CPU load included. A review against an enterprise reference architecture then closed the gaps it found, with SCPs moved to the root, Suspended and Deployments OUs, a WAF-protected ingress edge, and AWS Config in every account, each proven live. A FinOps and detection pass then added a cost account with a CUR 2.0 export, a Sandbox budget action that attaches a deny SCP, and an IAM-authenticated cost dashboard, moved forensics into its own account, put Security Hub under one central policy, and added a locked backup vault with an organization backup policy, each proven live except the backup restore and the first cost reconciliation, which are still open.",
     meta: [
       { k: "Role", v: "Cloud / Platform" },
       { k: "Cloud", v: "AWS" },
-      { k: "Roots", v: "14, split by lifecycle" },
-      { k: "Accounts", v: "8 members, 6 OUs" },
+      { k: "Roots", v: "15, split by lifecycle" },
+      { k: "Accounts", v: "10 members, 11 OUs" },
     ],
     blocks: [
       {
@@ -2513,7 +2513,7 @@ export const caseStudies: CaseStudy[] = [
         num: "/02",
         heading: "Roots split by how long they live",
         bullets: [
-          "accounts is permanent: the organization, OUs, eight member accounts, SCPs, the tag policy, and RAM sharing. Every account carries close_on_deletion false and prevent_destroy, because a closed account sits SUSPENDED for 90 days holding org quota and its email alias, and the next deploy collides with it. Idle accounts cost nothing.",
+          "accounts is permanent: the organization, OUs, ten member accounts, SCPs, the tag policy, and RAM sharing. Every account carries close_on_deletion false and prevent_destroy, because a closed account sits SUSPENDED for 90 days holding org quota and its email alias, and the next deploy collides with it. Idle accounts cost nothing.",
           "governance and observability are nearly free and stay up: the audit trail, detective services, identity, budgets, and the monitoring plane.",
           "network, workload, and delivery are the hourly layers. They apply and destroy on their own, delivery and workload before network, so the expensive tiers exist only for a demo. compute, the incident responder, and the us-west-2 standby ride with them.",
           "uptime, backup-verify, and remediation are small standing controls that stay up, and incident holds the forensics roles, the alarm reader, and the n8n image mirror.",
@@ -2527,7 +2527,7 @@ export const caseStudies: CaseStudy[] = [
         bullets: [
           "SCPs deny root use, leaving the organization, unapproved regions, public or unencrypted S3, and disabling GuardDuty, Config, or CloudTrail. The organization-wide ones sit at the root and the region and encryption rules on the OUs. The management account is SCP-exempt by design, so its root hardening is a separate step: a strict password policy and an EventBridge alarm on any root sign-in.",
           "An organization CloudTrail writes to a KMS-encrypted, GOVERNANCE-mode Object Lock bucket in log-archive, with log-file validation, so the record of what happened is safe from the account that did it.",
-          "GuardDuty, Security Hub with CIS AWS Foundations 1.4.0, and AWS Config are delegated to the security account, so security operations run outside the account that can change the org.",
+          "GuardDuty, Macie, Detective, Inspector, AWS Config, and Security Hub are delegated to the security account, with Security Hub under one central configuration policy covering CIS 3.0, CIS 1.4.0 and the Foundational standard, so security operations run outside the account that can change the org.",
           "People sign in through IAM Identity Center personas (admin, platform engineer, junior engineer, manager, FinOps, security, break-glass) with permission boundaries and short sessions. No persona has standing write in prod; a prod change is a one-hour admin elevation, backed in CI by the reviewer-gated apply.",
           "The SCPs are checked before they reach the API too. On every pull request, OPA reads the accounts root and the SCP documents and fails a change that would put a sixth SCP on a root or OU, drop a required SCP from the root, take IAM, STS, Organizations or Support out of the region lockdown's exemptions, vend an account into the Suspended OU, or remove the CloudTrail tamper statement. Terraform would plan every one of those cleanly. A self-test breaks a copy of the real organization seven ways and requires the exact rule that catches each.",
         ],
@@ -2589,7 +2589,7 @@ export const caseStudies: CaseStudy[] = [
         num: "/10",
         heading: "Incident response, with the bugs it found",
         paragraphs: [
-          "Two earlier projects run here as landing-zone controls. The forensics runbook sits in the security account as a standing control: a GuardDuty finding crosses an account bus, isolates the instance, captures an encrypted snapshot under the evidence key, writes a manifest, and revokes old sessions. The n8n responder is an hourly layer in the prod VPC with no internet route; a forced alarm went through SQS to n8n, remediated three times, and failed RDS over in about 35 seconds with an empty dead-letter queue. A control run with the alarm forced to OK triggered nothing.",
+          "Two earlier projects run here as landing-zone controls. The forensics runbook sits in its own forensics account as a standing control: a GuardDuty finding crosses an account bus, isolates the instance, captures an encrypted snapshot under the evidence key, writes a manifest, and revokes old sessions. The n8n responder is an hourly layer in the prod VPC with no internet route; a forced alarm went through SQS to n8n, remediated three times, and failed RDS over in about 35 seconds with an empty dead-letter queue. A control run with the alarm forced to OK triggered nothing.",
           "The live run found two real bugs. The evidence step ran before the source snapshot finished, so the first drill contained the instance and then failed at evidence; a retry on SnapshotNotReady fixed it. And the SCP that requires encrypted EBS also denies turning default encryption off, so one resource could never be destroyed; it was dropped because the declarative policy already owns that setting. The incident summary moved to Amazon Nova Lite on the in-region Bedrock endpoint, because Claude was refused on one endpoint and needed a cross-region profile the region SCP denies on the other. A later run proved it live: a forced standing uptime alarm got a Nova summary and one notice, and the runbook took no action.",
         ],
       },
@@ -2635,12 +2635,47 @@ export const caseStudies: CaseStudy[] = [
           "The proof session found one more defect. The first gated bring-up with the secret-rotation functions applied 223 resources, then failed the empty second plan. The read-only plan role denied kms:Decrypt everywhere, and Lambda decrypts a function's environment with the caller's permissions, so every plan saw the variables as missing. Decrypt is now allowed only through Lambda, the rerun planned all three roots empty, and the gated destroy plus a sweep of all eight accounts found nothing billable left. Hybrid connectivity and an external identity provider are designed and not built, with Direct Connect primary, VPN failover and on-premises traffic through the same firewall in one ADR, and Entra ID over SAML and SCIM, with break-glass kept outside it, in the access model.",
         ],
       },
+      {
+        num: "/15",
+        heading: "Cost data in its own account",
+        paragraphs: [
+          "Cost data lands in a dedicated finops account, so reading spend never needs access to anything that runs. The organization's CUR 2.0 export in the management account delivers daily Parquet into a versioned bucket there, and a Glue table with partition projection lets an Athena workgroup query it under a 10 GiB scan cutoff with KMS-encrypted results. The bucket uses SSE-S3 because the Data Exports documentation supports SSE-KMS only after delivery, and the exception is recorded in an ADR. A cost category assigns every dollar to a cost center, using the resource's own CostCenter tag first, then the account's cost center, then an unallocated bucket, and Compute Optimizer and Cost Optimization Hub are delegated to the account.",
+          "A Sandbox budget carries an APPLY_SCP_POLICY action that attaches a deny for new spend such as ec2:RunInstances. It targets the Sandbox account. To test it, the limit was lowered to 0.0001 by CLI so the budget was already breached. The action fired in about one second, the SCP attached, and a RunInstances dry run was refused with an explicit deny in that policy. Reversing the action detached it, and the limit went back to 5.",
+          "The export is healthy and its first delivery is pending, so the reconciliation of Athena against Cost Explorer has not run and the dashboard shows empty lists until data lands.",
+        ],
+      },
+      {
+        num: "/16",
+        heading: "A dashboard that was open, and a deploy role that kept saying no",
+        paragraphs: [
+          "The cost dashboard runs in the finops account as three Lambdas behind an HTTP API, with a DynamoDB table and the Athena queries behind them. Reading its Terraform before the first deploy showed ten routes with no authorizer, which on a public endpoint means anyone could read the spend. Every route now requires AWS_IAM and a guard test fails if one does not. After deploy, an unsigned request returned 403 and a SigV4-signed one returned 200.",
+          "The deploy role is least privilege and trusted only through one GitHub environment, which made its permissions the bug. The first dispatch failed at plan on kms:ListAliases. Checking the whole stack with the IAM policy simulator then found 13 gaps, mostly names, since the table, the scheduler group and the API log group are named exactly the prefix and the policy only matched the prefix followed by a dash. The second dispatch failed on kms:DescribeKey, which a pass that tested ListAliases alone had missed. The third got through plan and failed at apply on logs:TagResource, because tagging at creation is checked against the wildcard form of the log group ARN, and on a Lambda concurrency limit of 10 that leaves no room to reserve any. A later dispatch succeeded, and reserved concurrency became an opt-in variable that stays off until the limit is raised.",
+          "Each denial cost a pull request and a CI run, so the next check ran a real plan under a session policy built from the deploy policy itself. Against the live policy it failed the way CI had, and against the fix it passed, which is what made it worth trusting. The simulator is blind to tagging on create and denies some calls that work, so it was used to find gaps and not to certify the result.",
+        ],
+      },
+      {
+        num: "/17",
+        heading: "Forensics in its own account, and detection under one policy",
+        paragraphs: [
+          "Evidence now lives in a dedicated forensics account (ADR-0011). Findings cross one way, from the security account's SNS topic to a starter Lambda that begins the runbook, and the evidence key and bucket belong to the account that investigates and not to the accounts being investigated. The cutover destroyed the old runbook in the security account, so its evidence bucket was listed first. It held three manifests from earlier drills, and they were archived locally before the bucket was emptied. The live proof started an execution 7 seconds after the finding and finished in about 4 minutes. The victim moved into a quarantine group, a snapshot copy landed under the forensics key, and a manifest was written to the new bucket.",
+          "Attack scenarios from the security lab then exposed a gap. A leaked instance credential raises a finding with resource type AccessKey, which carries the instance id inside its instance details, and the starter accepted only Instance, so it skipped the finding. A test now fails on the old code and the starter accepts access-key findings that name an instance. The detection times matter as much as the runbook's. GuardDuty took 247 seconds to flag cryptocurrency DNS activity and 1,319 seconds to flag the credential exfiltration, while the runbook started 6 seconds after the cryptocurrency finding, so the clock that counts is the service's and not ours. An unencrypted volume was refused by the encryption SCP before anything could detect it.",
+          "Security Hub had been set to auto-enroll, which only covers accounts created afterward, so its member list held two accounts and eight of the ten existing ones, sandbox included, were never enrolled. CIS 3.0 and the Foundational standard scored the security account and almost nothing else. Central configuration (ADR-0012) fixed that with one baseline policy on the organization root and all-region finding aggregation. The three old per-account standards subscriptions left Terraform state with destroy set to false, so the standards stayed on while ownership passed to the policy.",
+        ],
+      },
+      {
+        num: "/18",
+        heading: "Cost hygiene and a locked backup vault",
+        paragraphs: [
+          "A weekly Lambda in prod reports unattached volumes, idle Elastic IPs, old snapshots and long-stopped instances with a monthly estimate. It is report only by construction. Its role holds Describe calls, a publish and key use, with no delete, release, stop or modify action, and a test fails if the source ever contains one. Its first run reported two volumes 32 days old and a temporary Elastic IP, about $3.81 a month, and correctly skipped two younger volumes inside the seven day grace period. The volumes were leftovers from an earlier cluster run. A Config rule now flags log groups kept less than 30 days, and log groups became a recorded type in every account. The pack is single-account today, so only the security account is evaluated until it becomes an organization pack.",
+          "An organization backup policy backs up anything in the Prod OU tagged Backup=daily into a locked vault, kept up to 30 days. The vault and its role live in their own small root, because the workload root cannot apply without building the prod VPC. The lock turns permanent after a three day grace period, so any proof has to finish inside it. The effective policy shows in prod and the organization created its plan and selection there, but the restore is not proven. A manual StartBackupJob was refused for every caller tried, including an administrator in the management account, with no cause found, and the next scheduled job is the remaining test.",
+        ],
+      },
     ],
-    stack: ["AWS Organizations", "SCPs", "IAM Identity Center", "CloudTrail", "S3 Object Lock", "GuardDuty", "Security Hub", "AWS Config", "CloudFormation StackSets", "AWS WAF", "Elastic Load Balancing", "Firewall Manager", "Transit Gateway", "Network Firewall", "CloudWatch OAM", "EKS", "RDS PostgreSQL", "AWS Backup", "ECR", "EC2 Image Builder", "Systems Manager", "Lambda", "EventBridge", "DynamoDB", "SNS", "SQS", "Amazon Bedrock", "n8n", "Secrets Manager", "Ansible", "Terraform", "GitHub Actions", "Infracost"],
+    stack: ["AWS Organizations", "SCPs", "IAM Identity Center", "CloudTrail", "S3 Object Lock", "GuardDuty", "Security Hub", "AWS Config", "CloudFormation StackSets", "AWS WAF", "Elastic Load Balancing", "Firewall Manager", "Transit Gateway", "Network Firewall", "CloudWatch OAM", "EKS", "RDS PostgreSQL", "AWS Backup", "Athena", "Glue", "AWS Budgets", "API Gateway", "CUR 2.0", "ECR", "EC2 Image Builder", "Systems Manager", "Lambda", "EventBridge", "DynamoDB", "SNS", "SQS", "Amazon Bedrock", "n8n", "Secrets Manager", "Ansible", "Terraform", "GitHub Actions", "Infracost"],
     repo: "https://github.com/jordann6/aws-landing-zone",
     receipt: {
       rows: [
-        { k: "Foundation", v: "8 member accounts in 6 OUs, organization-wide SCPs at the root, accounts as one map; 28 resources moved into the root live with zero changes" },
+        { k: "Foundation", v: "10 member accounts in 11 OUs, organization-wide SCPs at the root, accounts as one map; 28 resources moved into the root live with zero changes" },
         { k: "Provision", v: "50 network + 85 workload resources in us-east-1: TGW, inspection VPC, Network Firewall, private EKS 1.35, Multi-AZ PostgreSQL 16.14, Vault Lock, ECR" },
         { k: "Verified", v: "Firewall READY and IN_SYNC, RAM ASSOCIATED, TGW egress through inspection, both EKS nodes ACTIVE, RDS private and encrypted" },
         { k: "Observability", v: "GuardDuty sample finding published, 15 prod and 9 network metrics visible centrally, forced alarm action succeeded" },
@@ -2653,7 +2688,12 @@ export const caseStudies: CaseStudy[] = [
         { k: "Governance", v: "trail and S3 denies moved to the root and proven in the policy simulator; Suspended deny-all proven; Config aggregator reports all 9 accounts" },
         { k: "Drift", v: "daily refresh-only plan on the accounts root; a hand-edited OU tag opened an issue naming the resource and attributes, and reverting it auto-closed the issue, about 3 minutes" },
         { k: "Standing", v: "uptime and empty-bucket alarms fired; heartbeat producer writes to the landing bucket; paused heartbeat raised the stale backup alarm at 41.1 hours; remediation dry run, reboot, cooldown, untagged skip and circuit breaker on forced alarms; real CPU load raised the alarm on its own, answered in dry run" },
-        { k: "Not demonstrated", v: "end-to-end firewall traffic; a reboot from real load; restore of a real backup; hybrid connectivity and IdP federation are designed only" },
+        { k: "FinOps", v: "CUR 2.0 export healthy into the finops account with Athena and Glue ready and first delivery pending; the Sandbox budget action attached a deny SCP in about 1 second, RunInstances was refused, then reversed and restored" },
+        { k: "Dashboard", v: "10 routes on AWS_IAM, unsigned request 403 and signed request 200; deployed after earlier dispatches failed, each on a different missing permission or quota" },
+        { k: "Forensics", v: "dedicated account with a one-way SNS subscription; execution started 7 seconds after a finding and finished in about 4 minutes with a snapshot under the forensics key; starter fixed for access-key findings" },
+        { k: "Detection", v: "Security Hub centrally configured for the organization after only 2 accounts were enrolled; GuardDuty took 247 and 1,319 seconds to raise two lab findings" },
+        { k: "Hygiene", v: "report-only waste finder flagged 3 findings, about $3.81 a month; log retention rule added and log groups recorded org-wide" },
+        { k: "Not demonstrated", v: "end-to-end firewall traffic; a reboot from real load; restore of a real backup (the org vault, policy and plan exist but no recovery point yet); hybrid connectivity and IdP federation are designed only" },
         { k: "Destroy", v: "85 workload + 50 network resources destroyed; live checks show zero hourly resources, all accounts ACTIVE" },
       ],
       total: { k: "Retained", v: "accounts, audit trail, monitoring plane, Config aggregator, WAF logs, secrets scanner, standing controls" },
